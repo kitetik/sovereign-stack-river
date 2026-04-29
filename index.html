@@ -84,8 +84,8 @@ h1 em { font-style: italic; color: #074038; }
 
 <div class="masthead">
   <div class="eyebrow">Indigenous Data Sovereignty — Technical Framework</div>
-  <h1>Sovereign Stack: <em>Full Lifecycle Framework</em></h1>
-  <p class="desc">A framework for designing, operating, and retiring technical tools in alignment with Indigenous sovereignty values. It maps the complete journey of community knowledge — from first entry through storage, computation, circulation, lived duration, optional return, and long-term succession — keeping community authority at every stage. 8 phases · 38 components · 5 assessment questions per component.</p>
+  <h1>Sovereign Stack: <em>Data &amp; Software</em> Lifecycle Framework</h1>
+  <p class="desc">A framework for the <strong>data and software layers only</strong> — one zoom level within a larger chain that also includes physical infrastructure, land, energy, and environmental cost. This document does not cover those layers. Within its scope, it maps the complete journey of community knowledge through software: from first entry through storage, computation, circulation, lived duration, optional return, and long-term succession — keeping community authority at every stage. 8 phases · 38 components · 5 assessment questions per component.</p>
 </div>
 
 <div class="river-overview">
@@ -98,7 +98,7 @@ h1 em { font-style: italic; color: #074038; }
   <div class="return-bar">
     <span class="return-label">↻ optional return</span>
     <div class="return-line"></div>
-    <span class="return-note">knowledge re-enters at phase 1 on community terms — new knowledge event </span>
+    <span class="return-note">knowledge re-enters at phase 1 on community terms — new knowledge event — never required</span>
   </div>
 </div>
 
@@ -410,12 +410,16 @@ function drawRiver(time) {
     ctx.strokeStyle=p.stroke+'AA'; ctx.lineWidth=1.2; ctx.stroke();
 
     ctx.font="500 10px 'DM Mono',monospace"; ctx.fillStyle=p.color; ctx.textAlign='center';
-    ctx.fillText(`${p.id}`, xm, bT0-20);
+    ctx.fillText(`${p.id}`, xm, bT0-24);
     ctx.font="300 9px 'DM Sans',sans-serif"; ctx.fillStyle=p.color+'CC';
-    const sn = p.name.length>22 ? p.name.slice(0,20)+'…' : p.name;
-    ctx.fillText(sn, xm, bT0-8);
-    ctx.font="400 9px 'DM Mono',monospace"; ctx.fillStyle=p.color+'99';
-    ctx.fillText(`${p.leaves.length}×`, xm, bB1+13);
+    const words = p.name.split(' ');
+    let line1 = '', line2 = '';
+    for (const w of words) {
+      if ((line1+' '+w).trim().length <= 16) line1 = (line1+' '+w).trim();
+      else { line2 = (line2+' '+w).trim(); }
+    }
+    ctx.fillText(line1, xm, bT0-13);
+    if (line2) ctx.fillText(line2, xm, bT0-3);
 
     p.leaves.forEach((leaf,li) => {
       const side = li%2===0 ? -1 : 1;
@@ -450,8 +454,8 @@ function drawRiver(time) {
   }
 
   ctx.font="400 9px 'DM Mono',monospace"; ctx.fillStyle='#9A9690';
-  ctx.textAlign='left'; ctx.fillText('← source',6,H-5);
-  ctx.textAlign='right'; ctx.fillText('succession →',W-6,H-5);
+  ctx.textAlign='left'; ctx.fillText('← infrastructure',10,H-6);
+  ctx.textAlign='right'; ctx.fillText('governance & law →',W-10,H-6);
 }
 
 function animate(){ t+=0.008; drawRiver(t); requestAnimationFrame(animate); }
