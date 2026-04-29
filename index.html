@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sovereign Stack — full lifecycle river</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F2EFE9;
+  --surface: #FDFCFA;
+  --ink: #1C1A16;
+  --ink-muted: #5A5750;
+  --ink-faint: #9A9690;
+  --rule: #D4D0C8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+.masthead { max-width: 1100px; margin: 0 auto; padding: 44px 32px 20px; }
+.eyebrow { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 8px; }
+h1 { font-family: 'DM Serif Display', serif; font-size: 30px; font-weight: 400; color: var(--ink); line-height: 1.2; margin-bottom: 8px; }
+h1 em { font-style: italic; color: #074038; }
+.desc { font-size: 13px; color: var(--ink-muted); font-weight: 300; max-width: 620px; line-height: 1.7; }
+
+.river-overview { background: var(--surface); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); overflow: hidden; }
+#whole-river { display: block; width: 100%; }
+
+.breakdown { max-width: 1100px; margin: 0 auto; padding: 32px 32px 64px; }
+.breakdown-label { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 14px; }
+
+.phase-row { border: 0.5px solid var(--rule); border-radius: 8px; margin-bottom: 8px; overflow: hidden; background: var(--surface); transition: box-shadow .15s; }
+.phase-row:hover { box-shadow: 0 1px 8px rgba(0,0,0,0.07); }
+.phase-header { display: flex; align-items: center; cursor: pointer; user-select: none; }
+.river-thumb { flex-shrink: 0; width: 80px; height: 52px; }
+.phase-meta { flex: 1; padding: 10px 14px; }
+.phase-num { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; opacity: .65; margin-bottom: 2px; }
+.phase-title { font-size: 13px; font-weight: 500; line-height: 1.3; }
+.phase-count { font-family: 'DM Mono', monospace; font-size: 10px; opacity: .6; margin-top: 2px; }
+.toggle-btn { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; border: 0.5px solid currentColor; font-size: 11px; transition: transform .2s; opacity: .7; }
+.toggle-btn.open { transform: rotate(180deg); }
+.phase-body { display: none; }
+.phase-body.open { display: block; }
+
+.leaf-rows { padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 4px; }
+.leaf-row { border: 0.5px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.leaf-header { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; user-select: none; }
+.leaf-header:hover { filter: brightness(.97); }
+.leaf-id { font-family: 'DM Mono', monospace; font-size: 9px; font-weight: 500; opacity: .6; flex-shrink: 0; width: 28px; }
+.leaf-name { font-size: 12px; font-weight: 500; flex: 1; }
+.leaf-toggle { font-size: 9px; opacity: .45; transition: transform .15s; flex-shrink: 0; }
+.leaf-toggle.open { transform: rotate(90deg); }
+.leaf-body { display: none; padding: 0 14px 14px; }
+.leaf-body.open { display: block; }
+
+.desc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 0 16px; border-bottom: 0.5px solid var(--rule); margin-bottom: 14px; }
+.desc-block { padding: 12px 14px; border-radius: 6px; border: 0.5px solid var(--rule); }
+.desc-label { font-family: 'DM Mono', monospace; font-size: 9px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.desc-text { font-size: 12px; line-height: 1.7; font-weight: 300; }
+
+.q-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.q-card { border: 0.5px solid var(--rule); border-radius: 6px; padding: 10px; }
+.q-label { font-family: 'DM Mono', monospace; font-size: 9px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
+.q-item { font-size: 11px; line-height: 1.55; font-weight: 300; color: var(--ink-muted); padding: 5px 0; }
+.q-item + .q-item { border-top: 0.5px solid var(--rule); margin-top: 4px; padding-top: 7px; }
+
+.return-bar { border: 0.5px dashed var(--rule); border-radius: 8px; padding: 9px 16px; display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.return-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--ink-faint); letter-spacing: .06em; flex-shrink: 0; }
+.return-line { flex: 1; height: 1px; border-top: 1px dashed var(--rule); }
+.return-note { font-size: 11px; color: var(--ink-faint); font-weight: 300; }
+
+@media (max-width: 900px) {
+  .q-grid { grid-template-columns: 1fr 1fr; }
+  .desc-pair { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .q-grid { grid-template-columns: 1fr; }
+  .masthead, .breakdown { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="eyebrow">Sovereign Stack — full lifecycle</div>
+  <h1>Knowledge flows through <em>community</em></h1>
+  <p class="desc">8 phases, 38 components. Expand any phase to see its river and components. Expand any component to read its technical and plain-language descriptions, then answer the five community assessment questions.</p>
+</div>
+
+<div class="river-overview">
+  <canvas id="whole-river" height="180"></canvas>
+</div>
+
+<div class="breakdown">
+  <div class="breakdown-label">phases — expand to read and assess</div>
+  <div id="phase-list"></div>
+  <div class="return-bar">
+    <span class="return-label">↻ optional return</span>
+    <div class="return-line"></div>
+    <span class="return-note">knowledge re-enters at phase 1 on community terms — new knowledge event — never required</span>
+  </div>
+</div>
+
+<script>
+const Q_LABELS = [
+  { label:"Component", color:"#3B6D11", fill:"#EAF3DE" },
+  { label:"Tech stack", color:"#185FA5", fill:"#E6F1FB" },
+  { label:"Owner", color:"#993556", fill:"#FBEAF0" },
+  { label:"Location", color:"#854F0B", fill:"#FAEEDA" },
+  { label:"Law + jurisdiction", color:"#0F6E56", fill:"#E1F5EE" },
+];
+
+const PHASES = [
+  { id:1, name:"Data entry and knowledge origination", color:"#3B6D11", fill:"#EAF3DE", stroke:"#639922", water:"#9FE1CB",
+    leaves:[
+      { id:"1.1", name:"Entry protocol",
+        tech:"Write-once session record created before any data enters the pipeline; captures operator identity, consent scope, and purpose metadata (e.g. oral history recording, restricted to community archive). Functions as the provenance root that all downstream records link back to; stored on sovereign infrastructure prior to input ingestion (e.g. local server, not cloud). No session record means no data accepted.",
+        plain:"Before anyone puts anything into the system, the person contributing knowledge says who they are, what they are sharing, and what it can be used for. Think of it like signing in at a ceremony before you begin. The system records this moment and carries it forward so that everything done with the knowledge can be traced back to this first act of consent.",
+        qs:["What ceremony, greeting, or protocol does your community already use when beginning a knowledge-sharing session? Does your system begin the same way?","What tools or formats record the entry (e.g. a paper form, a digital log, a spoken acknowledgment on tape)?","Who in your community has the authority to say when someone has entered correctly and when they have not?","Where does entry happen physically (e.g. a community building, a specific room, on territory)? Is that space under community control?","If someone later claims they were given access, who in your community can verify or deny that claim?"]
+      },
+      { id:"1.2", name:"Knowledge originator identification",
+        tech:"Persistent originator record attached to every input at point of ingestion; stores a community-defined identifier (e.g. name, role, clan affiliation) rather than a platform-assigned user ID. Originator record travels with the data through all transformations; cannot be detached or overwritten by downstream processes. Originator retains full rights over the record regardless of who operates the system.",
+        plain:"The system records who contributed the knowledge and keeps that information attached to everything the knowledge touches, forever. It is not a username the platform assigns. It is who the person actually is in their community. Even if a researcher or technician runs the session, the knowledge still belongs to the person who shared it.",
+        qs:["How does your community identify a knowledge holder (e.g. by name, by clan, by role, by all three)? Which of these should the system record?","What tools or databases currently hold your community's member or contributor records? Should the system connect to those?","Who decides if a contributor's identity record needs to be updated, corrected, or removed?","Where is the originator record stored, and can it be accessed without going through an external platform or login system?","If a researcher publishes findings based on your data, what law or protocol says the originator must be credited?"]
+      },
+      { id:"1.3", name:"Consent and scope definition",
+        tech:"Consent captured as structured metadata attributes on the session record; specifies permitted uses (e.g. community-internal only, restricted to named researchers, time-limited), prohibited uses (e.g. no AI training, no publication without review), and revocation conditions. Consent attributes are enforced at the access control layer; secondary use outside defined scope triggers a new consent request rather than inheriting prior authorization.",
+        plain:"When someone shares knowledge, they also say exactly what it can and cannot be used for. This is not a terms-of-service checkbox. It is a specific, documented agreement attached to that piece of knowledge. If someone later wants to use it for something not covered, they have to go back and ask again.",
+        qs:["What uses of shared knowledge does your community currently permit (e.g. community research, teaching, public exhibition)? What uses are never permitted?","How is consent currently documented in your community (e.g. verbal agreement, written form, witnessed ceremony)? Should the system mirror this?","Who has authority to grant consent on behalf of a contributor who is deceased, incapacitated, or unavailable?","Where are consent records held, and who can access them to verify what was agreed?","What happens legally or under community protocol if someone uses knowledge outside the scope of consent?"]
+      },
+      { id:"1.4", name:"Input modality",
+        tech:"Ingestion layer accepts multiple input formats (e.g. audio, video, text, structured data, image) without privileging any single modality; all inputs are assigned equivalent provenance treatment regardless of format. Modality-specific preprocessing (e.g. transcription, format conversion) is logged as a transformation in the provenance record; the original file is preserved alongside any derivatives.",
+        plain:"The system accepts knowledge however the person shares it, whether that is a story told aloud, a song recorded, a written document, a photograph, or a physical object digitized. No format is treated as more important than another. If the system converts a recording into text, it keeps both and records that the conversion happened.",
+        qs:["In what forms does knowledge exist in your community (e.g. oral, written, woven, ceremonial, visual)? Which of these does your system need to accept?","What tools does your community currently use to record or digitize knowledge (e.g. specific microphones, cameras, scanners)? Are those tools community-owned?","Who decides if a format conversion (e.g. audio to text) is appropriate or changes the meaning of the original?","Where are original recordings and files stored after they enter the system? Are they on community-controlled hardware?","If a format conversion produces an error or distorts meaning, who is responsible for correcting it?"]
+      },
+      { id:"1.5", name:"Embodied and somatic sensing",
+        tech:"Optional biometric input layer (e.g. EEG alpha/theta band capture via dry-electrode headset, heart rate variability); signals processed in real time to generate session-level modulation parameters and are not persisted as identifiable records. Raw biometric data is discarded after feature extraction; only the derived modulation index is written to the session record. Sensing hardware is community-owned; no signal leaves the sovereign enclosure.",
+        plain:"Some projects capture signals from the body during a session, like brainwave patterns or breathing, to understand the quality of attention the contributor is bringing. These signals are not stored as a profile of the person. They are used only in the moment to help the system listen better, then discarded. The hardware that does this sensing belongs to the community.",
+        qs:["Does your project involve any form of body-based sensing (e.g. EEG, heart rate, eye tracking)? If so, has the community explicitly consented to this?","What hardware is used for sensing, and who owns it? Is there a plan for when it needs to be replaced or repaired?","Who reviews the decision about what biometric data is kept and what is discarded? Is this decision made by the community or by the technical team?","Where does the sensing happen physically? Is it always on community territory, or could it happen remotely?","What law or protocol governs the use of biometric data in your nation or region? Does your community have its own rules about this?"]
+      },
+      { id:"1.6", name:"Session initialization",
+        tech:"System-generated session object created on completion of entry protocol; assigns a unique session identifier (e.g. UUID), timestamps the session start, and writes the originator record, consent attributes, and input modality metadata as a single atomic transaction. Session object is the anchor node for all subsequent provenance records in the session; partial initialization is rejected and the session is not opened.",
+        plain:"Once the entry steps are complete, the system creates a single record that bundles everything together: who is contributing, what they consented to, and when the session began. This record gets a unique identifier, like a file number, and everything that happens in the session gets attached to it. If any of the entry steps are incomplete, the session does not open.",
+        qs:["Does your current system or process have a concept of a session or a sitting (a defined period of knowledge sharing with a clear start)? How is that currently recorded?","What tools generate and store session records (e.g. a local database, a spreadsheet, a physical logbook)? Are those tools community-controlled?","Who can open a session, and who can close one? Are those the same person?","Where is the session record physically stored once created? Can it be accessed if the internet is unavailable?","If a session record is lost or corrupted, what is the recovery process and who has authority to reconstruct it?"]
+      },
+    ]
+  },
+  { id:2, name:"Data governance and storage", color:"#185FA5", fill:"#E6F1FB", stroke:"#378ADD", water:"#B5D4F4",
+    leaves:[
+      { id:"2.1", name:"Data classification",
+        tech:"Community-defined taxonomy applied to every record at ingestion; classification attributes specify access tier (e.g. public, community-internal, restricted, sacred), processing permissions (e.g. may be used for AI training, transcription only, no automated processing), and retention rules (e.g. permanent, 10-year review, destroy on contributor death). Classification is set by the community data council; the technical system enforces but does not define it.",
+        plain:"Every piece of knowledge that enters the system gets a label that says what kind of knowledge it is and who is allowed to do what with it. Some knowledge might be shareable publicly. Some might be for community members only. Some might be sacred and never processed by a computer at all. The community decides these categories, not the software.",
+        qs:["Does your community already have categories for different kinds of knowledge (e.g. sacred and non-sacred, public and private, seasonal)? How should the system reflect those?","What tool or process applies the classification label to a record? Is it automatic, or does a person review each one?","Who in your community has the authority to change a classification after it has been set?","Where is the classification record stored, and can it be audited to confirm the right label was applied?","What happens legally or under community protocol if a record is incorrectly classified and accessed by the wrong person?"]
+      },
+      { id:"2.2", name:"Provenance tracking",
+        tech:"Immutable provenance record attached to every data object; logs originator ID, session ID, ingestion timestamp, all transformations applied (e.g. transcription, translation, format conversion), all access events (e.g. read, export, query), and the identity of the actor for each event. Provenance record is append-only; no event can be deleted or modified retroactively. Stored as a separate log object linked to the data record by cryptographic hash.",
+        plain:"Every time something happens to a piece of knowledge, whether it is read, copied, translated, exported, or changed, the system writes it down. This log cannot be altered. It is a permanent record of the knowledge's journey through the system, from the moment it entered to the present. If something goes wrong, the log shows exactly what happened and who was involved.",
+        qs:["Does your community currently track what happens to shared knowledge after it enters a system or archive? If not, what has gone wrong in the past because of this gap?","What tool generates and stores the provenance log (e.g. a database audit table, a separate log file)? Is it separate from the data itself?","Who in your community is authorized to read the provenance log? Is it available to the contributor whose knowledge it tracks?","Where is the provenance log physically stored? Is it backed up separately from the main data?","If the provenance log shows that data was accessed without authorization, what is the community's response protocol?"]
+      },
+      { id:"2.3", name:"Permission metadata",
+        tech:"Per-record access control list (ACL) stored as structured attributes; specifies read, write, process, and export permissions by role (e.g. community member, researcher, elder) and by named individual where required. Permissions are enforced at query time by the access control layer; no record is returned to a requester whose permissions do not match. Permission updates require authorization from originator or designated data council representative; changes are logged to the provenance record.",
+        plain:"Each piece of knowledge has a list attached to it that says who is allowed to see it, use it, change it, or take it out of the system. When someone tries to access a record, the system checks this list first. If the person is not on the list, they get nothing. Changing who is on the list requires authorization from the right person.",
+        qs:["Who currently decides who can access which knowledge in your community? Is that decision made by an individual, a council, or a protocol?","What system stores permission records (e.g. a database, a spreadsheet, a paper document)? Can it be queried quickly when access is requested?","Who has authority to grant and revoke permissions? Is that authority held by the originator, by a council, or by both?","Where are permission records held, and are they accessible without an internet connection?","If someone accesses a record they were not permitted to see, what is the consequence under community law or protocol?"]
+      },
+      { id:"2.4", name:"Encrypted storage",
+        tech:"All data at rest encrypted using AES-256 or equivalent; encryption keys generated and held by community-designated key custodians (e.g. two-person key custody requiring both to decrypt). No third-party key custody under any condition; cloud key management services (e.g. AWS KMS, Google Cloud KMS) are excluded. Storage hardware is community-owned or held under community-defined lease terms on community territory.",
+        plain:"All knowledge stored in the system is scrambled so that it cannot be read without a special key. The community holds that key, not the software company, not the cloud provider, not the researcher. If the hardware is ever seized or stolen, the data inside is unreadable without the community's key.",
+        qs:["Who currently holds the keys or passwords that protect your community's digital data? Are those people community members?","What encryption software or system protects your stored data? Is it open source and auditable, or proprietary?","What happens to the encryption keys if the key holder dies, leaves the community, or becomes unavailable?","Where is the encrypted data physically stored (e.g. hard drives in a specific building)? Are the drives community-owned?","If a government agency demands access to your encrypted data, what law governs your community's right to refuse?"]
+      },
+      { id:"2.5", name:"Archive governance",
+        tech:"Community knowledge archive managed as a governed relational system rather than a flat file store; records exist in a graph of relations (e.g. this story references this person, this ceremony precedes this recording). Archive governance body (e.g. data council, elder committee) holds authority to add, restrict, reclassify, and remove records; all governance decisions are logged to the provenance record. Archive schema is documented and version-controlled.",
+        plain:"The archive is not just a pile of files. It is a living collection where each piece of knowledge is connected to others in ways that reflect how the community understands those connections. A designated community body decides what goes in, what comes out, and how things are organized. The archive reflects community knowledge structures, not software defaults.",
+        qs:["Does your community have an existing archive, library, or collection of knowledge? Who governs it?","What software or system manages your archive (e.g. a database, a file server, a cloud service)? Who controls that system?","Who has the authority to add new records, change existing ones, or remove them entirely?","Where is the archive physically located? Is it accessible to community members without going through an external platform?","If the archive contains knowledge that a contributor later wants removed, what process governs that request?"]
+      },
+      { id:"2.6", name:"Versioning and audit log",
+        tech:"Every write operation to the archive generates a new versioned snapshot rather than overwriting the previous state; previous versions are retained and accessible to authorized users. Audit log records all read and write events with actor identity, timestamp, and action type (e.g. create, update, delete, export); stored as a separate append-only table. No record can be permanently deleted without a logged authorization event from a designated community authority.",
+        plain:"Every time a record in the archive is changed, the system keeps the old version alongside the new one. Nothing is overwritten and lost. Every read, every change, every deletion is written down in a log that cannot be altered. If a record is removed, that removal is itself recorded, along with who authorized it.",
+        qs:["Does your current system keep old versions of records when they are changed? If not, has important information been lost because of this?","What tool manages version history (e.g. a database with versioning enabled, a file system with backups)? Is it community-controlled?","Who can authorize the permanent deletion of a record? Is that decision reviewed by more than one person?","Where is the audit log stored, and is it kept separate from the data it documents?","If the audit log shows that a record was deleted without proper authorization, what is the remedy?"]
+      },
+      { id:"2.7", name:"Data minimization",
+        tech:"Collection scope defined by formal data inventory specifying exactly what data fields are required for each stated community purpose; no fields collected outside the inventory. Automated telemetry, usage analytics, and behavioral tracking are disabled at the application layer. Data retention schedule defines maximum retention period for each data type; data not within retention window is purged on a defined schedule with purge events logged.",
+        plain:"The system only collects what it actually needs for the community's stated purpose. It does not collect extra information just in case it might be useful later. It does not track how people use the system. Data that is no longer needed is deleted on a schedule, and that deletion is recorded.",
+        qs:["Has your community defined exactly what data your system needs to collect to do its job? Is there a written list?","Does your system collect any information you did not explicitly decide to collect (e.g. IP addresses, usage patterns, device identifiers)?","Who reviews the list of collected data fields and has authority to remove fields that are no longer necessary?","Where is the data retention schedule documented, and who enforces it?","If a community member asks what data the system holds about them, what process allows them to find out and request deletion?"]
+      },
+    ]
+  },
+  { id:3, name:"Software operation", color:"#534AB7", fill:"#EEEDFE", stroke:"#7F77DD", water:"#CECBF6",
+    leaves:[
+      { id:"3.1", name:"Application logic",
+        tech:"All business logic implemented in community-audited code; no proprietary black-box components in the critical path. Dependencies listed in a community-maintained software bill of materials (SBOM); each dependency reviewed for telemetry, external authentication requirements, and license compatibility before inclusion. Logic changes require community data council sign-off; deployment is gated by a review process (e.g. pull request review, staging environment validation).",
+        plain:"The rules the software uses to process knowledge are written in code that the community can read and check. No part of the system runs on software the community cannot inspect. When the rules need to change, a community body reviews and approves the change before it goes live.",
+        qs:["Can your community's technical team read and understand the code that runs your system? If not, what would change that?","Does your system use any proprietary software components (e.g. licensed libraries, closed APIs) that cannot be inspected?","Who reviews and approves changes to the system's logic before they are deployed?","Where is the system code stored (e.g. a community-controlled server, a public code repository, a vendor's system)?","If a software update introduces behavior the community did not authorize, what is the process for rolling it back?"]
+      },
+      { id:"3.2", name:"Model and computation",
+        tech:"Machine learning models (where used) trained exclusively on community-curated and community-consented corpora; no pre-trained foundation models fine-tuned on community data without explicit community authorization of the base model. Model weights stored on sovereign infrastructure; no inference via external API endpoints (e.g. OpenAI, Anthropic, Google). Training pipeline is reproducible and documented; retraining requires community data council authorization.",
+        plain:"If the system uses AI or machine learning, the AI has only ever learned from knowledge the community chose to share with it. It has not learned from outside sources without the community's knowledge. The AI's learned patterns are stored on community hardware. The community can retrain or delete the AI if needed.",
+        qs:["Does your system use AI or machine learning? If so, what data was it trained on, and did your community consent to that use?","Are any AI components sourced from external providers (e.g. a commercial AI company)? What data does using those providers expose?","Who in your community has the authority to authorize retraining the AI on new data?","Where are the AI model files stored? Are they on community hardware or on a cloud service?","If the AI produces outputs the community considers harmful or incorrect, what is the process for correcting or shutting it down?"]
+      },
+      { id:"3.3", name:"Relational computation",
+        tech:"Inference and retrieval designed to return relational outputs (e.g. graph paths, similarity clusters, contextual subgraphs) rather than scalar classifications; preserves multiplicity of meaning by returning ranked candidate sets rather than single best-match outputs. Ambiguity is represented as a first-class output attribute (e.g. confidence distribution, entropy score) rather than collapsed to a binary decision. Community epistemological framework defines acceptable output forms.",
+        plain:"The system is designed to show connections and relationships between pieces of knowledge rather than just giving one answer. If a question has many possible answers depending on context, the system shows that complexity rather than flattening it into a single response. The community decides what kinds of outputs are useful and appropriate.",
+        qs:["Does your community's knowledge tradition value multiple interpretations of the same event or story? How should the system reflect that?","What output formats does your community find useful (e.g. visual maps of connections, ranked lists, narratives)?","Who decides when a system output is close enough to community understanding, and when it misrepresents something important?","Where are system outputs stored or displayed? Are they accessible without going through an external platform?","If the system produces an interpretation of sacred or sensitive knowledge that the community considers wrong, who has authority to suppress or correct it?"]
+      },
+      { id:"3.4", name:"Access control enforcement",
+        tech:"Access control list (ACL) enforcement implemented at every layer of the stack: storage query, application API, and interface rendering; no layer returns data that the requesting session's permissions do not cover. Role-based access control (RBAC) with community-defined roles (e.g. elder, researcher, community member, technical operator); no default admin role with universal access. All access events logged to provenance record.",
+        plain:"The permission rules set when knowledge was contributed are enforced at every point in the system. Even if a person gets through one door, they cannot reach knowledge they are not permitted to see. There is no master key that bypasses the rules. Every access attempt is logged.",
+        qs:["Who currently enforces access rules in your community's knowledge systems? Is enforcement consistent and auditable?","What technical system enforces access control (e.g. database row-level security, application middleware, a separate auth service)?","Is there any role in your system with access to everything? Should there be, or should even administrators be subject to permissions?","Where are access control rules stored, and who can modify them?","If someone bypasses the access control system and reads restricted knowledge, what is the consequence?"]
+      },
+      { id:"3.5", name:"Audit and compliance",
+        tech:"System-wide audit log captures all read, write, query, export, and admin events with actor identity, timestamp, affected record IDs, and action type; stored as an append-only log on sovereign infrastructure separate from operational data. Audit log reviewed by community governance body on a defined schedule (e.g. quarterly); anomaly detection (e.g. bulk export, access outside normal hours) triggers alert to designated community authority.",
+        plain:"The system keeps a continuous record of everything that happens to the knowledge inside it. A community governance body reviews this record on a regular schedule. If something unusual happens, like a large amount of knowledge being copied at once or access at an unexpected time, the right community members are alerted.",
+        qs:["Does your community currently review logs of who has accessed your knowledge systems? If not, has this created problems?","What tool generates and stores the audit log? Is it separate from the main system so it cannot be tampered with?","Who in your community reviews the audit log, and how often?","Where is the audit log stored, and can it be accessed if the primary system goes down?","If the audit log shows a pattern of unauthorized access, what is the escalation process?"]
+      },
+      { id:"3.6", name:"Interface and output",
+        tech:"Community-built front-end interface; no third-party analytics scripts (e.g. Google Analytics, Mixpanel), tracking pixels, or behavioral data collection embedded in the UI. All assets (e.g. fonts, images, scripts) served from sovereign infrastructure; no external CDN dependencies. Outputs carry embedded provenance metadata (e.g. originator ID, session ID, consent scope) in their file format or display. Community holds all IP rights over interface design.",
+        plain:"The screen or application the community uses to interact with the system was built by and for the community. It does not secretly report how people use it to an outside company. Everything it displays comes from the community's own servers. Every piece of knowledge the system shows or produces carries information about where it came from and what it can be used for.",
+        qs:["Who built your system's interface, and does your community own the design and code?","Does your interface load any components from outside your own servers (e.g. fonts from Google, maps from a commercial provider)?","Who in your community can make changes to how the interface looks and works?","Where is the interface served from (e.g. a community server, a cloud hosting service)?","If the interface displays knowledge in a way the community considers inappropriate or incorrect, who has authority to change it?"]
+      },
+      { id:"3.7", name:"No external data flows",
+        tech:"Egress filtering configured at the network layer to block all outbound data transmission except explicitly authorized connections (e.g. a defined allowlist of IP addresses or domains); any connection not on the allowlist is dropped and logged. No passive data flows (e.g. CDN asset loading, third-party font requests, analytics beacons) that transmit any information about system usage or content to external parties. Allowlist changes require governance layer authorization.",
+        plain:"The system is configured so that knowledge cannot leave the community's servers without explicit approval. There are no hidden connections that send information to outside companies in the background. If any data tries to leave through an unapproved channel, the system blocks it and records the attempt.",
+        qs:["Does your community know every destination that data flows to when your system is running? Has this ever been audited?","What network tool enforces data flow restrictions (e.g. a firewall, a proxy server, operating system rules)?","Who has authority to approve a new external connection, and how is that decision documented?","Where is the network configuration held, and who can modify it?","If a software update introduces a new external connection that was not approved, how would your community detect and respond to it?"]
+      },
+    ]
+  },
+  { id:4, name:"Software maintenance and development", color:"#854F0B", fill:"#FAEEDA", stroke:"#BA7517", water:"#FAC775",
+    leaves:[
+      { id:"4.1", name:"Community technical capacity",
+        tech:"System designed and documented to be operable by community technical staff without vendor dependency; documentation covers system architecture, deployment procedures, troubleshooting runbooks, and data recovery processes. Vendor engagements (where necessary) structured as capacity-building contracts with explicit knowledge transfer requirements; no vendor holds exclusive operational knowledge. Community technical team size and skill requirements documented and maintained.",
+        plain:"The community has people who understand how the system works and can keep it running without calling an outside company for every problem. Training and documentation are maintained so that if one person leaves, the knowledge does not leave with them. Any outside help the community brings in is required to teach, not just do.",
+        qs:["How many people in your community currently understand how to operate your system? What happens if one of them leaves?","Does your community have documentation that a new technical staff member could use to learn the system without external help?","When you hire outside technical help, do your contracts require them to transfer knowledge to community staff?","Where is technical documentation stored, and can it be accessed if the main system is unavailable?","What is your community's plan for building technical capacity over the next five years?"]
+      },
+      { id:"4.2", name:"Dependency governance",
+        tech:"Software bill of materials (SBOM) maintained for all third-party libraries and components; each dependency documented with version, license, known vulnerabilities, and review status. Dependencies reviewed for telemetry or phone-home behavior, external authentication requirements, and data retention practices. Dependency updates evaluated against sovereignty impact before application; new dependencies require data council approval before inclusion in the codebase.",
+        plain:"The system keeps a list of every piece of outside software it uses, like the building blocks it is made from. Each one is checked to make sure it does not secretly send information outside the community. Adding a new building block requires community approval. The list is kept current so the community always knows what its system is made of.",
+        qs:["Does your community have a list of every piece of outside software your system depends on? Has anyone checked what those tools do with your data?","What process does your team use to evaluate a new software library before adding it to the system?","Who in your community has authority to approve or reject a new software dependency?","Where is the dependency list stored, and is it reviewed on a regular schedule?","If a dependency is found to be sending data to an outside server, what is your response process?"]
+      },
+      { id:"4.3", name:"Update and patch governance",
+        tech:"All software updates (including security patches) reviewed by community data council before deployment; no automatic updates from external sources enabled. Security patches assessed for sovereignty impact (e.g. does the patch introduce new network connections, telemetry, or permission changes) before application; critical vulnerabilities documented and a community decision made about risk tolerance during review period. Deployment gated by staging environment validation.",
+        plain:"No software update is applied to the system automatically. Every update, even a security fix, is reviewed by a community body before it goes live. This is because updates can sometimes introduce new behaviors the community did not agree to. The community decides the acceptable level of risk while a review is underway.",
+        qs:["Does your system currently apply software updates automatically? Has a community body approved this?","What process does your community use to review an update before it is deployed?","Who has authority to approve a security patch urgently if a critical vulnerability is discovered?","Where is the update review process documented, and who has access to that documentation?","If an update introduces behavior the community did not authorize, what is the rollback process?"]
+      },
+      { id:"4.4", name:"Hardware maintenance",
+        tech:"Hardware maintenance contracts reviewed and approved by governance layer before signing; contracts specify that vendor maintenance personnel require per-visit community authorization for physical access, no remote administration access is granted, and no data is accessible to maintenance personnel. Hardware decommission procedure documented: data securely wiped (e.g. NIST 800-88 compliant) before any hardware leaves community territory; disposal authorized by governance layer.",
+        plain:"When hardware needs to be repaired or replaced, the people who come to do the work need the community's permission for each visit. They cannot access the system remotely without being asked each time. When old hardware is retired, the community makes sure all data is completely removed from it before it leaves community territory.",
+        qs:["Who currently has physical access to your system's hardware? Is that access logged?","Do your hardware maintenance contracts specify that vendors cannot access data during maintenance? If not, can they be renegotiated?","What process ensures that data is removed from hardware before it is disposed of or returned to a vendor?","Where are hardware maintenance records kept, and who reviews them?","If a maintenance visit involves access to hardware containing sensitive knowledge, who from the community must be present?"]
+      },
+      { id:"4.5", name:"Backup and recovery",
+        tech:"Backup systems held on sovereign infrastructure on community territory; no cloud backup services without explicit community authorization and review of the provider's data retention and law enforcement response policies. Recovery procedures documented and tested on a defined schedule (e.g. annual full recovery drill); recovery time objective (RTO) and recovery point objective (RPO) defined by community based on acceptable data loss tolerance. Community technical team holds all recovery credentials.",
+        plain:"Copies of the community's knowledge are kept on community-controlled hardware in case the main system fails. These backups are not stored with an outside cloud company unless the community has specifically reviewed and approved that arrangement. The community regularly practices restoring from backup so that when something goes wrong, the recovery is not the first attempt.",
+        qs:["Where are your current data backups stored? Are they on community-controlled hardware or with an outside provider?","Has your community tested restoring from backup? When was the last time this was done?","Who holds the credentials needed to access backup systems? What happens if that person is unavailable?","How much data loss is acceptable to your community if a failure occurs (e.g. one day, one week, one month)?","If a backup provider receives a legal demand for your data, what are their obligations to your community?"]
+      },
+      { id:"4.6", name:"Security and incident response",
+        tech:"Incident response plan documented and approved by governance layer; specifies incident classification levels (e.g. unauthorized access, data exfiltration, system compromise), response procedures for each level, notification chain (community authority before any external disclosure), and evidence preservation requirements. Community holds authority over all disclosure decisions; vendor or platform incident response procedures do not supersede community protocol. Incident logs are sovereign records held on community infrastructure.",
+        plain:"The community has a documented plan for what to do when something goes wrong, like an unauthorized person accessing the system or data being taken without permission. The community decides who gets told and when. Outside companies do not get to make that call. All records of the incident are kept on community infrastructure.",
+        qs:["Does your community have a written plan for responding to a security incident? Who knows about it?","If data is accessed without authorization, who in your community is notified first? Who is notified last?","Does your community have an agreement with any outside security company? Does that agreement specify what they can disclose and to whom?","Where are incident records stored, and are they protected from modification after the fact?","If a government agency demands information about a security incident, what is your community's right to refuse or delay disclosure?"]
+      },
+    ]
+  },
+  { id:5, name:"Knowledge output and circulation", color:"#993556", fill:"#FBEAF0", stroke:"#D4537E", water:"#F4C0D1",
+    leaves:[
+      { id:"5.1", name:"Output as offering",
+        tech:"System outputs released to designated community recipients with full provenance metadata embedded (e.g. originator ID, session ID, consent scope, processing history); output format defined by community (e.g. PDF with embedded metadata, structured JSON, physical print). System does not retain authority over output interpretation; no recommendation engine or ranking algorithm applied to outputs presented to community. Output release events logged to provenance record.",
+        plain:"When the system produces something, whether a visualization, a document, or a design, it gives it to the community as a gift, not a final answer. The output carries information about where it came from and what it can be used for. The community decides what it means. The system does not try to tell the community how to interpret its own knowledge.",
+        qs:["In what form does your system currently deliver outputs to the community (e.g. printed documents, digital files, visualizations)?","Does your community have a ceremony or protocol for how outputs are received and shared? Should the system support this?","Who receives system outputs first, and who decides how they are distributed from there?","Where are output files stored after they are generated? Are they on community infrastructure or sent to an outside service?","If an output contains an error or misrepresents something, who has authority to recall or correct it?"]
+      },
+      { id:"5.2", name:"Output distribution",
+        tech:"Distribution channels defined by community governance; no outputs published to external platforms (e.g. social media, academic repositories, commercial databases) without explicit per-output authorization from governance layer. Distribution scope (e.g. named recipients, community-internal, public) enforced by access control at the distribution layer. Community retains the right to withdraw distributed outputs; withdrawal procedure documented and technically enforceable where possible.",
+        plain:"The system only sends outputs through channels the community has approved. Knowledge does not automatically appear on outside websites or databases. Each time something is shared outside the community, it requires a specific decision. The community retains the right to ask for something back, and where technically possible, the system enforces that.",
+        qs:["What channels does your community currently use to share knowledge outputs (e.g. community newsletter, in-person sharing, a closed online group)?","Has any output ever been shared outside the community without authorization? What happened?","Who has authority to approve sharing an output with an outside researcher, institution, or publication?","Where is the record of what has been distributed and to whom? Can it be queried?","If your community wants to withdraw an output that has already been shared, what is the process and what are its limits?"]
+      },
+      { id:"5.3", name:"Making and material practice",
+        tech:"System outputs function as one input to community making processes (e.g. beadwork, weaving, printmaking, architectural design); the system has no authority over the making process and does not track or evaluate material outputs. Provenance record logs the handoff from system output to maker (e.g. output ID, recipient, date); the made object is not part of the system and carries no system identifier unless the community chooses to link them.",
+        plain:"When community members take a system output and turn it into a physical object, a piece of beadwork, a mural, a garment, or a structure, the system steps back completely. The made object belongs entirely to the maker and the community. The system records the moment it handed over the output, but it has no claim over what happens next.",
+        qs:["Does your community have existing making or craft traditions that system outputs might inform? Who are the makers?","Does the system currently track what happens to outputs after they are handed to makers? Should it?","Who in your community decides that a system output is ready to be given to a maker?","Where are made objects stored or displayed? Is there a community archive of material outputs?","If a made object incorporates knowledge that was later restricted or withdrawn, what is the community's protocol for the object?"]
+      },
+      { id:"5.4", name:"Gifting and transfer",
+        tech:"Gifting event logged as a provenance milestone (e.g. recipient identity, date, context); system governance boundary ends at gifting. No tracking mechanism embedded in gifted objects or in knowledge transferred at gifting; the system retains only the provenance milestone, not any ongoing surveillance of the object. Gifting protocol (e.g. ceremony, witnessed transfer) defined by community; system records the fact of gifting but not the ceremony itself unless the community chooses.",
+        plain:"When a made object is given to someone through the community's gifting protocol, the system records that the transfer happened. After that, the system has no claim over the object and no way of tracking it. The gift belongs to the recipient. The ceremony of giving is the community's, not the system's.",
+        qs:["Does your community have a gifting protocol or ceremony? Who participates in it and what does it signify?","Should the system record anything about the gifting event (e.g. who received the gift, the occasion)? Who decides what is appropriate to record?","Who in your community holds the gifting record? Is it the system, a person, or both?","Where is the gifting record stored, and who can access it?","If a gift recipient later misuses what they received, what is the community's recourse? Does the system have any role in that?"]
+      },
+      { id:"5.5", name:"Intellectual property",
+        tech:"All system outputs, derived works, and interface designs are community intellectual property; IP framework documented as a community legal instrument (e.g. community IP policy, tribal copyright ordinance). No platform, vendor, or researcher holds IP rights over any system output by virtue of their involvement in the system's development or operation. Licensing terms for any outputs shared outside the community defined by governance layer and attached to outputs at distribution.",
+        plain:"Everything the system produces belongs to the community. No software company, researcher, or outside institution owns any of it just because they helped build or operate the system. The community decides the rules for how its knowledge and outputs can be used by others, and those rules travel with the knowledge when it is shared.",
+        qs:["Does your community have a written policy about who owns knowledge and outputs produced using community resources?","Have any outside parties (e.g. universities, tech companies, government agencies) claimed ownership of knowledge derived from your community's data? How was that resolved?","Who in your community has authority to negotiate and sign agreements about IP with outside institutions?","Where are IP agreements stored, and who can access them?","If an outside party publishes something derived from your community's knowledge without authorization, what legal or protocol remedy does your community have?"]
+      },
+    ]
+  },
+  { id:6, name:"Lived interpretation and duration", color:"#993C1D", fill:"#FAECE7", stroke:"#D85A30", water:"#F5C4B3",
+    leaves:[
+      { id:"6.1", name:"Ungoverned duration",
+        tech:"Phase formally defined as outside system governance; no telemetry, tracking, or outcome measurement implemented for knowledge in circulation. System boundary ends at gifting event; no callbacks, analytics pixels, or check-in mechanisms embedded in distributed outputs. Duration is an architectural design decision, not a gap; absence of system presence during this phase is documented and intentional.",
+        plain:"Once knowledge leaves the system through gifting or distribution, the system stops watching. There is no invisible tracking built into what was shared. The community's lived experience with the knowledge is entirely their own. The system's absence during this phase is a deliberate design choice, not a limitation.",
+        qs:["Has your community ever felt that a system or institution was monitoring what happened to shared knowledge after it left their control? How did that feel?","Does your community want any form of voluntary check-in or return path built into the system? What would that look like?","Who in your community decides when the system's role ends and community life takes over?","Does the system currently embed any tracking in distributed outputs (e.g. tracking links, watermarks, digital signatures that phone home)?","What community protocol governs what happens to knowledge during its time in circulation?"]
+      },
+      { id:"6.2", name:"Indeterminate timeline",
+        tech:"System architecture designed for indefinite retention of provenance records without requiring return; no expiry date set on provenance anchors, no automated prompts or nudges toward return generated by the system. Return compatibility maintained across system updates; data format migration procedures ensure that records remain accessible and linkable regardless of elapsed time or software version changes.",
+        plain:"The system does not have a clock that runs out. A piece of knowledge can be in circulation for ten years, and the system is still ready to receive it if it returns. No one is sent reminders or prompts to return knowledge. The system simply stays open, without expectation.",
+        qs:["Does your community's knowledge tradition have a sense of time that differs from a calendar clock (e.g. seasonal, generational, ceremonial)? How should the system reflect this?","Does any part of your current system automatically delete records after a period of time? Is this appropriate for all types of knowledge?","Who is responsible for maintaining the system's ability to receive returned knowledge across long periods and software upgrades?","Where are long-term provenance records stored, and what is the plan for preserving them across technological generations?","What is your community's concept of when knowledge has completed its journey?"]
+      },
+      { id:"6.3", name:"Community life as epistemological layer",
+        tech:"System explicitly designed as subordinate to community knowledge practice; outputs are inputs to community deliberation, not authoritative conclusions. System documentation states that community interpretation supersedes system output in all cases; no system confidence score or ranking is presented as a ground truth. Feedback mechanisms (where implemented) allow community knowledge holders to flag outputs as misrepresentative; flagged outputs are suppressed pending community review.",
+        plain:"The system knows that the community understands its own knowledge better than any software does. Whatever the system produces is a starting point for community conversation, not an answer. If the community says the system got something wrong, the community is right. A process exists for flagging outputs that misrepresent community knowledge.",
+        qs:["Has a system or researcher ever presented an interpretation of your community's knowledge that the community considered incorrect? What happened?","Does your system have a mechanism for community members to flag outputs they consider wrong or harmful?","Who in your community has authority to override a system output that misrepresents something important?","Where are flagged outputs recorded, and how quickly are they suppressed pending review?","How does your community want to be involved in evaluating the system's outputs on an ongoing basis?"]
+      },
+      { id:"6.4", name:"Persistent provenance record",
+        tech:"Provenance records retained indefinitely on sovereign storage with no expiry; records remain linkable via their unique identifiers regardless of elapsed time. Provenance records are the only system artifact active during the duration phase; all other system processes are dormant. Migration procedures ensure provenance records survive software version changes and hardware refresh cycles; migration events are themselves logged to the provenance record.",
+        plain:"While knowledge is out in the world being lived with, the system keeps only one thing active: the record of that knowledge's origin and journey. This record stays readable and accessible indefinitely. When the system's hardware or software is upgraded, moving this record to the new system is done carefully and logged.",
+        qs:["Does your current system retain origination records for knowledge that has been distributed? For how long?","What would happen to your provenance records if your primary system failed tomorrow?","Who is responsible for migrating provenance records when the system's hardware or software is replaced?","Where are provenance records stored, and are they accessible independently of the main system?","If a community member wants to trace the full history of a piece of knowledge, can the provenance record provide that?"]
+      },
+    ]
+  },
+  { id:7, name:"Optional return", color:"#0F6E56", fill:"#E1F5EE", stroke:"#1D9E75", water:"#9FE1CB",
+    leaves:[
+      { id:"7.1", name:"Return as sovereign act",
+        tech:"Return pathway requires the same entry protocol as initial ingestion (e.g. session initialization, consent scope definition, originator identification); return is never triggered by system prompt, automated reminder, or incentive mechanism. The system provides a return interface accessible to knowledge holders but generates no outbound communication soliciting return. Return is architecturally equivalent to new knowledge entry.",
+        plain:"Returning knowledge to the archive is entirely the knowledge holder's choice. The system never sends reminders, offers rewards, or makes it feel like something is owed. When someone chooses to return, they go through the same ceremony of entry as the first time. Return is treated as a new gift, not a retrieval.",
+        qs:["Does your community have a concept of voluntarily returning something that was given? What does that look like in practice?","Does your current system send any notifications, reminders, or prompts to contributors? Should it?","Who in your community can initiate a return, and does that require any community approval or witnessing?","Where does the return interface exist (e.g. a specific page in the system, a form submitted to a community office)?","What protocol governs the return ceremony, if any?"]
+      },
+      { id:"7.2", name:"New knowledge event",
+        tech:"Returned knowledge processed through full entry pipeline as a new record with its own session ID, originator record, consent scope, and provenance root; not appended to or merged with the originating record. Linkage to the originating record is stored as a relation attribute on both records (e.g. returned-from: session ID) rather than as a parent-child hierarchy; neither record determines the interpretation of the other.",
+        plain:"When knowledge comes back, the system treats it as a new arrival. It goes through the same entry process as anything new. The system links it to the original record so the relationship is visible, but the returned knowledge stands on its own. It is not just a continuation of what was there before.",
+        qs:["Does your community have a protocol for how returned knowledge is received and acknowledged?","Who conducts the entry protocol for returned knowledge? Is it the same person who handled the original entry?","Should returned knowledge carry any special marker or status in your archive to distinguish it from first-time contributions?","Where is the link between returned knowledge and its origin stored, and who can read it?","If returned knowledge contradicts or reinterprets the original, how does your community protocol handle that?"]
+      },
+      { id:"7.3", name:"Linkage in archive",
+        tech:"Relational link between originating and return records stored as a graph edge with attributes (e.g. return date, relationship type); link is bidirectional and navigable in both directions. Link does not imply causation, completeness, or hierarchy; it represents a community-documented relation. Link creation logged to provenance records of both records; link modification or deletion requires authorization from governance layer.",
+        plain:"The archive keeps a visible thread connecting the original knowledge event and the returned knowledge. A reader can follow this thread in either direction. The thread does not say one is more important than the other, or that the journey is complete. It just shows that a relationship exists.",
+        qs:["Does your community's archive currently show relationships between related records? How are those relationships defined and maintained?","Who in your community decides what relationship label to apply to a link between records?","Can community members navigate the archive by following these links, or is the archive only searchable by keyword?","Where are link records stored, and are they as protected as the records they connect?","If a link needs to be removed or corrected, what is the authorization process?"]
+      },
+      { id:"7.4", name:"Expanded archive",
+        tech:"Return event triggers recomputation of relational graph (e.g. edge weight updates, context delta graph recalculation) to incorporate the new record's semantic position; delta is logged as a versioned snapshot of the archive state. The expanded archive is the new baseline for all subsequent queries; previous archive states remain accessible via version history. Archive expansion event logged with return session ID and scope of relational changes.",
+        plain:"When knowledge returns, the archive changes. New connections are discovered between the returned knowledge and what was already there. The archive after a return is richer than before. The previous state of the archive is still accessible, but the new state is what the system uses going forward.",
+        qs:["Does your community's current archive update dynamically when new knowledge is added, or is it a fixed collection?","Who reviews the changes to the archive that result from a return event? Does a community body approve them?","Should the community be notified when a return event changes the archive in a significant way?","Where is the record of what changed in the archive after a return stored?","If a return event connects previously unrelated pieces of knowledge in a way the community considers problematic, who has authority to remove the connection?"]
+      },
+    ]
+  },
+  { id:8, name:"System succession and continuity", color:"#5F5E5A", fill:"#F1EFE8", stroke:"#888780", water:"#D3D1C7",
+    leaves:[
+      { id:"8.1", name:"Governance succession",
+        tech:"Governance succession plan documented as a community legal instrument; specifies current governance roles and their holders, succession criteria and process for each role (e.g. elder appointment, community election), interim governance procedures during transition, and quorum requirements for governance decisions. Succession plan reviewed and updated on a defined schedule (e.g. annually); plan stored on sovereign infrastructure accessible without system access.",
+        plain:"The community has a written plan for what happens to the system's governance when leadership changes. Who takes over, how they are chosen, and what decisions can be made during the transition period are all written down. This plan is reviewed regularly and stored somewhere accessible even if the main system is unavailable.",
+        qs:["Does your community have a written succession plan for who governs the system if current leaders are unavailable?","How are governance roles for the system currently defined and documented?","Who has access to the succession plan, and where is it stored?","What decisions about the system can be made during a governance transition, and what must wait?","How does your community's existing governance succession tradition apply to the system specifically?"]
+      },
+      { id:"8.2", name:"Technical succession",
+        tech:"System documentation covers architecture overview, deployment procedures, configuration management, data recovery runbooks, and contact list for all external dependencies; documentation maintained in version control and accessible without system access (e.g. printed copy, offline copy on community hardware). Knowledge transfer sessions conducted when technical staff change; outgoing staff required to document undocumented knowledge before departure. No single person holds exclusive operational knowledge.",
+        plain:"The community maintains documentation thorough enough that a new technical person could learn the system without help from the person who built it. When technical staff leave, they are required to write down anything they knew that was not already documented. No one person is the only one who knows how the system works.",
+        qs:["Could a new technical staff member operate your system using only the existing documentation? When was the documentation last tested this way?","What happens to system knowledge when a technical staff member leaves without notice?","Who is responsible for keeping technical documentation current?","Where is the documentation stored, and can it be accessed if the main system is down?","Does your community have a relationship with a technical training program or institution that could supply future staff?"]
+      },
+      { id:"8.3", name:"Archive transferability",
+        tech:"Archive stored in an open, documented format (e.g. open standards such as CSV, JSON-LD, SQLite, or a documented proprietary format with a published specification); no proprietary format that requires a specific vendor's software to read. Migration procedures documented and tested; migration tested on a defined schedule (e.g. every five years or at each major software version change). Archive can be read and restored without access to the operational system.",
+        plain:"The archive is stored in a format that any competent technical person can read, not one that requires a specific company's software. If the current software is shut down or becomes unavailable, the knowledge can still be read and moved to a new system. The community tests this regularly rather than finding out it does not work when it matters.",
+        qs:["Can your community's archive be read without the specific software system that created it? Has this been tested?","What format are your archive files stored in? Is that format documented and openly readable?","When was the last time your community tested restoring the archive on a completely different system?","Who is responsible for running migration tests, and how are the results reported to governance?","If the company that made your system goes out of business tomorrow, could your community still access its archive?"]
+      },
+      { id:"8.4", name:"Infrastructure renewal",
+        tech:"Hardware lifecycle policy documented by governance layer; specifies expected operational lifetime for each hardware type (e.g. servers: 5 years, storage media: 3 years), refresh criteria, procurement process, data migration procedure for each refresh cycle, and secure disposal requirements (e.g. NIST 800-88 compliant wiping before hardware leaves community territory). Budget and procurement plan maintained by governance layer; hardware refresh treated as a recurring governance commitment.",
+        plain:"The community plans ahead for when hardware needs to be replaced. Servers and storage drives do not last forever, and the community budgets for replacing them on a schedule rather than waiting for them to fail. When old hardware leaves, all data is securely removed from it first.",
+        qs:["How old is your current system hardware? Does your community have a plan and budget for replacing it?","What process ensures that data is completely removed from hardware before it is disposed of or returned to a vendor?","Who in your community approves hardware procurement decisions?","Where is the hardware renewal plan documented, and who reviews it?","Has your community ever lost data because hardware failed before it was replaced? What happened?"]
+      },
+      { id:"8.5", name:"Territorial continuity",
+        tech:"System's dependency on specific territorial jurisdiction documented in the sovereignty assessment; governance layer holds authority to determine system response if territorial status changes (e.g. land transfer, legal challenge, sovereignty dispute). Contingency procedures documented for system suspension, emergency migration to alternative sovereign territory, and controlled shutdown with archive preservation. Contingency plans reviewed annually and approved by governance layer.",
+        plain:"The system runs on land the community controls. If the status of that land ever changes for any reason, the community has a plan for what happens to the system. This might mean moving the system, pausing it, or shutting it down in a controlled way that preserves the archive. This plan is reviewed every year.",
+        qs:["Is the land your system runs on under secure community legal control? What is the nature of that control (e.g. treaty, fee title, lease)?","Does your community have a plan for moving the system if you needed to leave the current location?","Who has authority to decide to shut down the system in an emergency?","Where is the contingency plan stored, and can it be accessed if the main system is unavailable?","Has your community ever had to respond to a threat to territorial control? How did that affect digital infrastructure?"]
+      },
+      { id:"8.6", name:"Deprecation protocol",
+        tech:"Deprecation plan documented and approved by governance layer before any deprecation process begins; specifies archive disposition options (e.g. preservation in read-only state, transfer to successor community institution, community-authorized deletion), data export format and verification procedure, notification requirements for contributors, and timeline for each phase of deprecation. No vendor or platform holds authority over deprecation decisions; all archive content remains community property through and after deprecation.",
+        plain:"If the community ever decides to stop using the system, there is a plan for doing that responsibly. The community decides what happens to the archive: whether to keep it in a read-only state, move it somewhere else, or delete it. Contributors are notified. No outside company has a say in what happens to community knowledge when the system ends.",
+        qs:["Has your community ever shut down a system or archive? What happened to the knowledge it held?","Does your community have a written plan for what happens to the archive if the system is discontinued?","Who has authority to initiate and approve a deprecation process?","What would your community want to happen to its knowledge archive if the organization maintaining the system ceased to exist?","Are contributors to the archive notified if the system is going to be deprecated? Does your community have an obligation to do this?"]
+      },
+    ]
+  },
+];
+
+// ─── CANVAS RIVER ────────────────────────────────────────────────────────────
+const canvas = document.getElementById('whole-river');
+const ctx = canvas.getContext('2d');
+let t = 0;
+
+function resize() {
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+  canvas.height = 180 * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+
+function drawRiver(time) {
+  const W = canvas.offsetWidth, H = 180;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#F7F5F0';
+  ctx.fillRect(0, 0, W, H);
+  const n = PHASES.length, segW = W / n;
+
+  PHASES.forEach((p, i) => {
+    const x0 = i * segW, x1 = (i+1) * segW, xm = (x0+x1)/2;
+    const wF = (p.leaves.length - 4) / 4;
+    const rW = H*0.18 + (H*0.62-H*0.18)*Math.max(0,Math.min(1,wF));
+    const np = PHASES[i+1], nwF = np ? (np.leaves.length-4)/4 : wF;
+    const nrW = H*0.18 + (H*0.62-H*0.18)*Math.max(0,Math.min(1,nwF));
+    const cy = H/2, bT0=cy-rW/2, bB0=cy+rW/2, bT1=cy-nrW/2, bB1=cy+nrW/2;
+
+    ctx.beginPath();
+    ctx.moveTo(x0,bT0); ctx.lineTo(x1,bT1); ctx.lineTo(x1,bB1); ctx.lineTo(x0,bB0);
+    ctx.closePath(); ctx.fillStyle = p.water+'CC'; ctx.fill();
+
+    const wb = Math.sin(time*0.8+i*1.2)*1.8;
+    ctx.beginPath(); ctx.moveTo(x0,bT0+wb);
+    ctx.bezierCurveTo(xm-segW*.15,bT0+(bT1-bT0)*.3-wb,xm+segW*.15,bT1-(bT1-bT0)*.3+wb,x1,bT1+wb*.5);
+    ctx.strokeStyle=p.stroke+'AA'; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0,bB0-wb);
+    ctx.bezierCurveTo(xm-segW*.15,bB0+(bB1-bB0)*.3+wb,xm+segW*.15,bB1-(bB1-bB0)*.3-wb,x1,bB1-wb*.5);
+    ctx.strokeStyle=p.stroke+'AA'; ctx.lineWidth=1.2; ctx.stroke();
+
+    ctx.font="500 10px 'DM Mono',monospace"; ctx.fillStyle=p.color; ctx.textAlign='center';
+    ctx.fillText(`${p.id}`, xm, bT0-20);
+    ctx.font="300 9px 'DM Sans',sans-serif"; ctx.fillStyle=p.color+'CC';
+    const sn = p.name.length>22 ? p.name.slice(0,20)+'…' : p.name;
+    ctx.fillText(sn, xm, bT0-8);
+    ctx.font="400 9px 'DM Mono',monospace"; ctx.fillStyle=p.color+'99';
+    ctx.fillText(`${p.leaves.length}×`, xm, bB1+13);
+
+    p.leaves.forEach((leaf,li) => {
+      const side = li%2===0 ? -1 : 1;
+      const lx0 = x0+segW*.15+li*(segW*.08);
+      const bankY = side===-1 ? bT0 : bB0;
+      ctx.beginPath(); ctx.moveTo(lx0,bankY+side*12); ctx.lineTo(lx0,bankY);
+      ctx.strokeStyle=p.stroke+'44'; ctx.lineWidth=.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(lx0,bankY+side*12,2,0,Math.PI*2);
+      ctx.fillStyle=p.stroke+'66'; ctx.fill();
+    });
+
+    if(i<n-1){ ctx.beginPath(); ctx.moveTo(x1,0); ctx.lineTo(x1,H);
+      ctx.strokeStyle='#D4D0C844'; ctx.lineWidth=.5; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]); }
+  });
+
+  for(let f=0;f<4;f++){
+    const yOff=(f/4)*0.6+0.2, speed=0.6+f*0.15;
+    const p0=PHASES[0], iw0=Math.max(0,(p0.leaves.length-4)/4);
+    const irW=H*0.18+(H*0.62-H*0.18)*iw0;
+    const sy=H/2-irW/2+irW*yOff;
+    const xS=((time*speed*60)%(W+40))-20;
+    ctx.beginPath(); ctx.moveTo(xS,sy);
+    PHASES.forEach((p,s)=>{
+      const x1s=(s+1)*segW, np2=PHASES[s+1]||p;
+      const nwf2=Math.max(0,(np2.leaves.length-4)/4);
+      const nrw2=H*0.18+(H*0.62-H*0.18)*nwf2;
+      const ey=H/2-nrw2/2+nrw2*yOff;
+      ctx.lineTo(x1s, ey+Math.sin(time*1.2+s+f)*3);
+    });
+    ctx.strokeStyle=`rgba(100,160,140,${0.18-f*0.03})`; ctx.lineWidth=1.5-f*0.25;
+    ctx.setLineDash([8,6]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  ctx.font="400 9px 'DM Mono',monospace"; ctx.fillStyle='#9A9690';
+  ctx.textAlign='left'; ctx.fillText('← source',6,H-5);
+  ctx.textAlign='right'; ctx.fillText('succession →',W-6,H-5);
+}
+
+function animate(){ t+=0.008; drawRiver(t); requestAnimationFrame(animate); }
+window.addEventListener('resize', resize);
+resize(); animate();
+
+// ─── THUMBNAIL SVG ───────────────────────────────────────────────────────────
+function thumbSVG(p) {
+  const w=80,h=52, wF=Math.max(0.3,(p.leaves.length-4)/4);
+  const rW=Math.round(h*(0.28+wF*0.42)), bx=Math.round((w-rW)/2);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="display:block">
+    <rect width="${w}" height="${h}" fill="${p.fill}" fill-opacity="0.7"/>
+    <path d="M${bx} 4 Q${bx-3} ${h/2} ${bx} ${h-4} L${bx+rW} ${h-4} Q${bx+rW+3} ${h/2} ${bx+rW} 4 Z" fill="${p.water}" fill-opacity="0.6" stroke="${p.stroke}" stroke-width="0.8"/>
+    <text x="${w/2}" y="${h/2+1}" text-anchor="middle" dominant-baseline="central" font-family="'DM Mono',monospace" font-size="10" font-weight="500" fill="${p.color}">${p.leaves.length}</text>
+  </svg>`;
+}
+
+// ─── FULL RIVER SVG ──────────────────────────────────────────────────────────
+function fullRiverSVG(p) {
+  const w=900, n=p.leaves.length, rowH=52, h=n*rowH+60;
+  const wF=Math.max(0.3,(n-4)/4), rW=Math.round(w*(0.18+wF*0.32)), rx=Math.round((w-rW)/2);
+  let s=`<svg width="100%" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%">`;
+  s+=`<rect width="${w}" height="${h}" fill="${p.fill}" fill-opacity="0.35"/>`;
+  s+=`<path d="M${rx} 10 Q${rx-8} ${h/2} ${rx} ${h-10} L${rx+rW} ${h-10} Q${rx+rW+8} ${h/2} ${rx+rW} 10 Z" fill="${p.water}" fill-opacity="0.3" stroke="${p.stroke}" stroke-width="1"/>`;
+  for(let f=0;f<3;f++){
+    const fy=h*(0.2+f*0.25);
+    s+=`<path d="M${rx+6} ${fy} Q${rx+rW/2} ${fy+12} ${rx+rW-6} ${fy+6}" fill="none" stroke="${p.water}" stroke-width="${1.4-f*0.3}" opacity="0.55" stroke-dasharray="8 6"/>`;
+  }
+  p.leaves.forEach((leaf,li)=>{
+    const ly=30+li*rowH+rowH/2, side=li%2===0?'left':'right';
+    const bankX=side==='left'?rx:rx+rW, anchor=side==='left'?'end':'start';
+    const armLen=60+(li%3)*20, armX=side==='left'?bankX-armLen:bankX+armLen;
+    s+=`<line x1="${bankX}" y1="${ly}" x2="${armX}" y2="${ly}" stroke="${p.stroke}" stroke-width="0.8" opacity="0.4"/>`;
+    s+=`<circle cx="${armX}" cy="${ly}" r="4" fill="${p.fill}" stroke="${p.stroke}" stroke-width="1.2"/>`;
+    s+=`<text x="${armX+(side==='left'?-10:10)}" y="${ly}" text-anchor="${anchor}" dominant-baseline="central" font-family="'DM Sans',sans-serif" font-size="11" font-weight="400" fill="${p.color}">${leaf.name}</text>`;
+    s+=`<circle cx="${bankX}" cy="${ly}" r="3" fill="${p.water}" stroke="${p.stroke}" stroke-width="1"/>`;
+  });
+  s+=`<text x="${rx+rW/2}" y="20" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="${p.color}" opacity="0.55">source</text>`;
+  s+=`<text x="${rx+rW/2}" y="${h-6}" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="${p.color}" opacity="0.55">flows on →</text>`;
+  s+=`</svg>`;
+  return s;
+}
+
+// ─── BUILD LIST ───────────────────────────────────────────────────────────────
+const list = document.getElementById('phase-list');
+
+PHASES.forEach(p => {
+  const row = document.createElement('div');
+  row.className = 'phase-row';
+  row.style.borderColor = p.stroke+'66';
+
+  const header = document.createElement('div');
+  header.className = 'phase-header';
+  header.style.background = p.fill;
+  header.innerHTML = `
+    <div class="river-thumb" style="border-right:0.5px solid ${p.stroke}44">${thumbSVG(p)}</div>
+    <div class="phase-meta">
+      <div class="phase-num" style="color:${p.color}">Phase ${p.id}</div>
+      <div class="phase-title" style="color:${p.color}">${p.name}</div>
+      <div class="phase-count" style="color:${p.color}">${p.leaves.length} components</div>
+    </div>
+    <div class="toggle-btn" style="color:${p.color}">▼</div>
+  `;
+
+  const body = document.createElement('div');
+  body.className = 'phase-body';
+  body.style.borderTop = `0.5px solid ${p.stroke}33`;
+
+  const riverWrap = document.createElement('div');
+  riverWrap.style.cssText = `padding:14px 16px 8px;background:${p.fill}44`;
+  riverWrap.innerHTML = fullRiverSVG(p);
+  body.appendChild(riverWrap);
+
+  const leafRows = document.createElement('div');
+  leafRows.className = 'leaf-rows';
+  leafRows.style.background = p.fill+'22';
+
+  p.leaves.forEach((leaf, li) => {
+    const lr = document.createElement('div');
+    lr.className = 'leaf-row';
+    lr.style.borderColor = p.stroke+'44';
+
+    const lh = document.createElement('div');
+    lh.className = 'leaf-header';
+    lh.style.background = p.fill+'88';
+    lh.innerHTML = `
+      <span class="leaf-id" style="color:${p.color}">${leaf.id}</span>
+      <span class="leaf-name" style="color:${p.color}">${leaf.name}</span>
+      <span class="leaf-toggle">▶</span>
+    `;
+
+    const lb = document.createElement('div');
+    lb.className = 'leaf-body';
+
+    lb.innerHTML = `
+      <div class="desc-pair">
+        <div class="desc-block" style="background:${p.fill}55;border-color:${p.stroke}33">
+          <div class="desc-label" style="color:${p.color}">Technical description</div>
+          <div class="desc-text">${leaf.tech}</div>
+        </div>
+        <div class="desc-block" style="background:#FDFCFA">
+          <div class="desc-label" style="color:${p.color}">Plain language</div>
+          <div class="desc-text">${leaf.plain}</div>
+        </div>
+      </div>
+      <div class="q-grid">
+        ${Q_LABELS.map((q,qi) => `
+          <div class="q-card" style="background:${q.fill};border-color:${q.color}33">
+            <div class="q-label" style="color:${q.color}">${q.label}</div>
+            ${leaf.qs[qi] ? `<div class="q-item">${leaf.qs[qi]}</div>` : ''}
+            ${leaf.qs[qi+5] ? `<div class="q-item">${leaf.qs[qi+5]}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    lh.addEventListener('click', () => {
+      const open = lb.classList.contains('open');
+      lb.classList.toggle('open', !open);
+      lh.querySelector('.leaf-toggle').classList.toggle('open', !open);
+    });
+
+    lr.appendChild(lh);
+    lr.appendChild(lb);
+    leafRows.appendChild(lr);
+  });
+
+  body.appendChild(leafRows);
+
+  header.addEventListener('click', () => {
+    const open = body.classList.contains('open');
+    body.classList.toggle('open', !open);
+    header.querySelector('.toggle-btn').classList.toggle('open', !open);
+  });
+
+  row.appendChild(header);
+  row.appendChild(body);
+  list.appendChild(row);
+});
+</script>
+</body>
+</html>
